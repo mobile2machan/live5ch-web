@@ -1,0 +1,19 @@
+{
+  "name": "live5ch-web-backend",
+  "version": "0.1.0",
+  "description": "Web版Live5ch - rep2データ共有バックエンドAPI",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "migrate-idx": "node migrate_idx_paths.js",
+    "repair-idx-flat": "node repair_idx_flat_paths.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "iconv-lite": "^0.6.3",
+    "proper-lockfile": "^4.1.2",
+    "node-fetch": "^3.3.2",
+    "urlencode": "^2.0.0"
+  }
+}

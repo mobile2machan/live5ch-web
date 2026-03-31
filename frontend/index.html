@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Re:Live5ch — Web版実況ブラウザ</title>
+  <meta name="description" content="rep2連携のWeb版5ch実況ブラウザ。ダークテーマ対応のモダンUI。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style/index.css">
+  <link rel="icon" type="image/png" href="/relive5ch_icon.png">
+</head>
+<body>
+
+  <!-- ヘッダー -->
+  <header class="app-header">
+    <div class="app-header__logo" style="width: 140px; height: 40px; display: flex; align-items: center; justify-content: center; overflow: hidden;">
+      <img src="/relive5ch_logo.png" alt="Re:Live5ch" style="height: 140px; mix-blend-mode: lighten; pointer-events: none;">
+    </div>
+    <div class="app-header__status" id="statusBar">準備完了</div>
+    <div class="header-actions">
+      <label class="toggle-switch" title="Skin30風の極小1行表示モードにします" id="compactModeLabel">
+        <input type="checkbox" id="compactModeToggle">
+        <span>1行表示</span>
+      </label>
+      <label class="toggle-switch" title="新着レスを自動で取得してスクロールします">
+        <input type="checkbox" id="autoReloadToggle">
+        <span>自動リロード＆スクロール</span>
+      </label>
+    </div>
+  </header>
+
+  <!-- 3ペインレイアウト -->
+  <main class="app-layout">
+    <!-- 左ペイン: 板一覧 -->
+    <aside class="pane-boards" id="paneBoards">
+      <div class="pane-boards__title">
+        <span>板一覧</span>
+        <button class="pane-toggle-btn" id="toggleBoards" title="板一覧を折りたたむ">◀</button>
+      </div>
+      <div class="pane-boards__content" id="boardList"></div>
+    </aside>
+
+    <!-- 中央ペイン: スレッド一覧 -->
+    <section class="pane-threads" id="paneThreads">
+      <div class="pane-threads__header">
+        <button class="pane-toggle-btn" id="toggleThreads" title="スレ一覧を折りたたむ">◀</button>
+        <span class="pane-threads__board-name" id="currentBoardName">板を選択してください</span>
+        <button class="reload-btn" id="reloadThreadList" title="スレ一覧を再取得">🔄</button>
+        <select class="pane-threads__sort" id="sortSelect">
+          <option value="ikioi">勢い順</option>
+          <option value="new">新しい順</option>
+          <option value="count">レス数順</option>
+        </select>
+      </div>
+      <div class="pane-threads__list" id="threadList"></div>
+    </section>
+
+    <!-- 右ペイン: スレッド本文 -->
+    <section class="pane-content" id="paneContent">
+      <div class="pane-content__header" id="threadHeader" style="display:none;">
+        <div class="pane-content__title" id="threadTitle"></div>
+        <div class="pane-content__info" id="threadInfo"></div>
+        <button class="thread-action-btn" id="searchNextThread" title="次スレを再検索">次スレ検索</button>
+        <button class="reload-btn" id="reloadThread" title="スレッドを再読み込み">🔄</button>
+      </div>
+      <div class="pane-content__posts" id="postList">
+        <div class="pane-content__empty">← スレッドを選択してください</div>
+      </div>
+    </section>
+
+    <!-- 最右ペイン: メディア一覧 -->
+    <aside class="pane-media" id="paneMedia" style="display:none;">
+      <div class="pane-media__header">
+        <span>メディア</span>
+        <button class="pane-toggle-btn" id="toggleMedia" title="メディアを折りたたむ">▶</button>
+      </div>
+      <div class="pane-media__list" id="mediaList"></div>
+    </aside>
+  </main>
+
+  <!-- 書き込みフォーム（常時表示） -->
+  <footer class="post-form" id="postForm">
+    <div class="post-form__fields">
+      <input type="text" class="post-form__input" id="postName" placeholder="名前（省略可）">
+      <input type="text" class="post-form__input" id="postMail" placeholder="メール" value="sage">
+    </div>
+    <div class="post-form__message-area">
+      <textarea class="post-form__textarea" id="postMessage" placeholder="本文を入力... (Ctrl+Enter で送信)"></textarea>
+    </div>
+    <div class="post-form__actions">
+      <button class="post-form__submit" id="postSubmit" disabled>書き込む</button>
+      <span class="post-form__hint">Ctrl+Enter</span>
+    </div>
+  </footer>
+
+  <!-- トースト通知コンテナ -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- レス右クリックメニュー -->
+  <div class="context-menu" id="postContextMenu" style="display:none;">
+    <div class="context-menu__group">
+      <div class="context-menu__item" data-action="reply">このレスにレス</div>
+      <div class="context-menu__item" data-action="quote">このレスを引用してレス</div>
+      <div class="context-menu__item" data-action="quoteNameReply">このレスの名前を引用してレス</div>
+    </div>
+    <div class="context-menu__sep"></div>
+    <div class="context-menu__group">
+      <div class="context-menu__item" data-action="copyUrl">このレスのURLをコピー</div>
+      <div class="context-menu__item" data-action="copyQuote">このレスに引用符を付けてコピー</div>
+    </div>
+    <div class="context-menu__sep"></div>
+    <div class="context-menu__group">
+      <div class="context-menu__item" data-action="ngId">このレスのIDをNG</div>
+      <div class="context-menu__item" data-action="ngName">このレスの名前をNG</div>
+    </div>
+    <div class="context-menu__sep"></div>
+    <div class="context-menu__group">
+      <div class="context-menu__item" data-action="filterById">このIDのレスだけ表示</div>
+    </div>
+  </div>
+
+  <!-- 画像拡大モーダル -->
+  <div class="image-modal" id="imageModal" style="display:none;">
+    <div class="image-modal__close">✕</div>
+    <img class="image-modal__img" id="imageModalImg" src="">
+  </div>
+
+  <script src="/src/api.js?v=4"></script>
+  <script src="/src/components/boardList.js?v=4"></script>
+  <script src="/src/components/threadList.js?v=4"></script>
+  <script src="/src/components/threadView.js?v=4"></script>
+  <script src="/src/components/postForm.js?v=4"></script>
+  <script src="/src/app.js?v=4"></script>
+</body>
+</html>
